@@ -1,0 +1,10 @@
+skillstack-backend/
+├── middleware/
+│   ├── logger.js               <-- Custom console logger (4% assessment marks)[cite: 24]
+│   └── staticFiles.js          <-- Static asset error handler (4% assessment marks)[cite: 24]
+├── public/
+│   └── images/                 <-- Server-side image assets served by static middleware
+├── .env                        <-- Environment variables (PORT, MONGODB_URI)
+├── server.js                   <-- Main Express application entry point & Native Driver connection
+├── package.json                <-- Project manifest (exclude node_modules when zipping)[cite: 21]
+└── .gitignore                  <-- Must ignore node_modules/ and .env
