@@ -191,6 +191,37 @@ test('GET /images returns JSON 404 for missing and traversing paths', async t =>
   assert.deepEqual(await traversalResponse.json(), { error: 'Image file does not exist!' });
 });
 
+test('GET /enrolment counts current lesson IDs and purchased spaces', async t => {
+  const lessonId = '6b04773c353c830a4195953d';
+  const database = createDatabase({
+    orders: [
+      { items: [{ lessonId, spaces: 2 }] },
+      { items: [{ lessonId, spaces: 1 }] },
+      { items: [{ lessonId: 'another-lesson', spaces: 5 }] }
+    ]
+  });
+  const baseUrl = await createTestServer(t, database);
+  const response = await fetch(`${baseUrl}/enrolment/${lessonId}`);
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { lessonId, enrolmentCount: 3 });
+});
+
+test('GET /enrolment supports legacy numeric IDs and ignores invalid quantities', async t => {
+  const database = createDatabase({
+    orders: [
+      { items: [{ id: 23, quantity: 2 }] },
+      { items: [{ id: '23', spaces: 3 }] },
+      { items: [{ id: 23, spaces: -1 }] }
+    ]
+  });
+  const baseUrl = await createTestServer(t, database);
+  const response = await fetch(`${baseUrl}/enrolment/23`);
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { lessonId: '23', enrolmentCount: 5 });
+});
+
 test('malformed JSON receives a client error response', async t => {
   const baseUrl = await createTestServer(t, createDatabase());
   const response = await fetch(`${baseUrl}/orders`, {
