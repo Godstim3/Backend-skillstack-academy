@@ -64,7 +64,7 @@ test('GET /search returns an empty list when no query is provided', async t => {
   assert.equal(database.calls.length, 0);
 });
 
-test('POST /orders persists the submitted order and returns its id', async t => {
+test('POST /orders validates and persists a normalized order', async t => {
   const database = createDatabase();
   const baseUrl = await createTestServer(t, database);
   const order = {
@@ -83,6 +83,44 @@ test('POST /orders persists the submitted order and returns its id', async t => 
   assert.equal(response.status, 201);
   assert.equal((await response.json()).orderId, 'test-order-id');
   assert.deepEqual(database.calls[0].document, order);
+});
+
+test('POST /orders rejects invalid data without writing to MongoDB', async t => {
+  const database = createDatabase();
+  const baseUrl = await createTestServer(t, database);
+  const response = await fetch(`${baseUrl}/orders`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      name: 'Invalid Name 123',
+      phone: '07000000000',
+      spaces: 1,
+      items: [{ lessonId: 'lesson-1', spaces: 1 }]
+    })
+  });
+
+  assert.equal(response.status, 400);
+  assert.match((await response.json()).error, /Name/);
+  assert.equal(database.calls.length, 0);
+});
+
+test('POST /orders rejects inconsistent space totals', async t => {
+  const database = createDatabase();
+  const baseUrl = await createTestServer(t, database);
+  const response = await fetch(`${baseUrl}/orders`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      name: 'Postman Demo',
+      phone: '07000000000',
+      spaces: 2,
+      items: [{ lessonId: 'lesson-1', spaces: 1 }]
+    })
+  });
+
+  assert.equal(response.status, 400);
+  assert.match((await response.json()).error, /spaces/);
+  assert.equal(database.calls.length, 0);
 });
 
 test('malformed JSON receives a client error response', async t => {

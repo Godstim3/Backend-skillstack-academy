@@ -8,6 +8,63 @@ const fs = require('fs');
 
 const PORT = process.env.PORT || 3000;
 
+function normalizeOrder(body) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return { error: 'Order must be a JSON object' };
+  }
+
+  const name = typeof body.name === 'string' ? body.name.trim() : '';
+  if (!/^[a-zA-Z\s]{2,100}$/.test(name)) {
+    return { error: 'Name must contain 2 to 100 letters and spaces' };
+  }
+
+  const phone = typeof body.phone === 'string' ? body.phone.trim() : '';
+  if (!/^\d{7,15}$/.test(phone)) {
+    return { error: 'Phone must contain 7 to 15 digits' };
+  }
+
+  if (!Array.isArray(body.items) || body.items.length === 0) {
+    return { error: 'Order must include at least one lesson item' };
+  }
+
+  const items = [];
+  for (const item of body.items) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) {
+      return { error: 'Each order item must be an object' };
+    }
+
+    const lessonId = item.lessonId ?? item.id;
+    if (
+      (typeof lessonId !== 'string' && !Number.isSafeInteger(lessonId)) ||
+      String(lessonId).trim() === ''
+    ) {
+      return { error: 'Each order item must include a lesson ID' };
+    }
+
+    const spaces = Number(item.spaces ?? item.quantity ?? 1);
+    if (!Number.isSafeInteger(spaces) || spaces < 1) {
+      return { error: 'Each order item must include a positive whole number of spaces' };
+    }
+    items.push({ lessonId: String(lessonId), spaces });
+  }
+
+  const spaces = Number(body.spaces);
+  const itemSpaces = items.reduce((total, item) => total + item.spaces, 0);
+  if (!Number.isSafeInteger(spaces) || spaces !== itemSpaces) {
+    return { error: 'Order spaces must match the total spaces in its items' };
+  }
+
+  return {
+    value: {
+      name,
+      phone,
+      lessonIDs: [...new Set(items.map(item => item.lessonId))],
+      spaces,
+      items
+    }
+  };
+}
+
 function createApp(db) {
   const app = express();
 
@@ -74,8 +131,13 @@ function createApp(db) {
   });
 
   app.post('/orders', async (req, res) => {
+    const normalizedOrder = normalizeOrder(req.body);
+    if (normalizedOrder.error) {
+      return res.status(400).json({ error: normalizedOrder.error });
+    }
+
     try {
-      const result = await db.collection('orders').insertOne(req.body);
+      const result = await db.collection('orders').insertOne(normalizedOrder.value);
       res.status(201).json({
         message: 'Order placed successfully!',
         orderId: result.insertedId
@@ -200,4 +262,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { createApp, startServer };
+module.exports = { createApp, normalizeOrder, startServer };
