@@ -65,6 +65,53 @@ function normalizeOrder(body) {
   };
 }
 
+function normalizeLessonUpdate(body) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return { error: 'Lesson update must be a JSON object' };
+  }
+
+  const allowedFields = new Set([
+    'subject',
+    'location',
+    'price',
+    'space',
+    'teacherFirstName',
+    'teacherLastName',
+    'image'
+  ]);
+  const fields = Object.keys(body);
+  if (fields.length === 0) {
+    return { error: 'Provide at least one lesson field to update' };
+  }
+
+  const update = {};
+  for (const field of fields) {
+    if (!allowedFields.has(field)) {
+      return { error: `Field "${field}" cannot be updated` };
+    }
+
+    const value = body[field];
+    if (['subject', 'location', 'teacherFirstName', 'teacherLastName', 'image'].includes(field)) {
+      if (typeof value !== 'string' || value.trim() === '') {
+        return { error: `${field} must be a non-empty string` };
+      }
+      update[field] = value.trim();
+    } else if (field === 'price') {
+      if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
+        return { error: 'price must be a non-negative number' };
+      }
+      update[field] = value;
+    } else if (field === 'space') {
+      if (!Number.isSafeInteger(value) || value < 0) {
+        return { error: 'space must be a non-negative whole number' };
+      }
+      update[field] = value;
+    }
+  }
+
+  return { value: update };
+}
+
 function createApp(db) {
   const app = express();
 
@@ -149,15 +196,20 @@ function createApp(db) {
   });
 
   app.put('/lessons/:id', async (req, res) => {
-    try {
-      const lessonId = req.params.id;
-      if (!ObjectId.isValid(lessonId)) {
-        return res.status(400).json({ error: 'Invalid lesson ID format' });
-      }
+    const lessonId = req.params.id;
+    if (!ObjectId.isValid(lessonId)) {
+      return res.status(400).json({ error: 'Invalid lesson ID format' });
+    }
 
+    const normalizedUpdate = normalizeLessonUpdate(req.body);
+    if (normalizedUpdate.error) {
+      return res.status(400).json({ error: normalizedUpdate.error });
+    }
+
+    try {
       const result = await db.collection('lessons').updateOne(
         { _id: new ObjectId(lessonId) },
-        { $set: req.body }
+        { $set: normalizedUpdate.value }
       );
 
       if (result.matchedCount === 0) {
@@ -262,4 +314,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { createApp, normalizeOrder, startServer };
+module.exports = { createApp, normalizeLessonUpdate, normalizeOrder, startServer };

@@ -123,6 +123,33 @@ test('POST /orders rejects inconsistent space totals', async t => {
   assert.equal(database.calls.length, 0);
 });
 
+test('PUT /lessons/:id accepts valid lesson fields', async t => {
+  const database = createDatabase();
+  const baseUrl = await createTestServer(t, database);
+  const response = await fetch(`${baseUrl}/lessons/6b04773c353c830a4195953d`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ price: 121 })
+  });
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(database.calls[0].update, { $set: { price: 121 } });
+});
+
+test('PUT /lessons/:id rejects invalid fields before writing', async t => {
+  const database = createDatabase();
+  const baseUrl = await createTestServer(t, database);
+  const response = await fetch(`${baseUrl}/lessons/6b04773c353c830a4195953d`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ _id: 'replacement-id' })
+  });
+
+  assert.equal(response.status, 400);
+  assert.match((await response.json()).error, /cannot be updated/);
+  assert.equal(database.calls.length, 0);
+});
+
 test('malformed JSON receives a client error response', async t => {
   const baseUrl = await createTestServer(t, createDatabase());
   const response = await fetch(`${baseUrl}/orders`, {
