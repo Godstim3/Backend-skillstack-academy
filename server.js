@@ -10,18 +10,13 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 // Middleware
-app.use(express.json());
-app.use(cors());
-
-// ==========================================
-// 1. LOGGER MIDDLEWARE (Coursework Requirement)
-// Outputs all requests to the server console
-// ==========================================
 app.use((req, res, next) => {
   const logMessage = `[${new Date().toISOString()}] ${req.method} request made to: ${req.url}\n`;
   console.log(logMessage.trim());
   next();
 });
+app.use(express.json());
+app.use(cors());
 
 // ==========================================
 // 2. STATIC FILE MIDDLEWARE FOR IMAGES (Coursework Requirement)
