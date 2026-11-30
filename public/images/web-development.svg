@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" role="img" aria-labelledby="title description">
+  <title id="title">Web development lesson</title>
+  <desc id="description">An illustration of a laptop displaying code</desc>
+  <rect width="640" height="400" rx="28" fill="#ecfdf5"/>
+  <circle cx="520" cy="90" r="44" fill="#bbf7d0"/>
+  <path d="M108 292h424l42 35c8 7 3 20-8 20H74c-11 0-16-13-8-20l42-35Z" fill="#334155"/>
+  <rect x="142" y="76" width="356" height="224" rx="16" fill="#0f172a"/>
+  <rect x="158" y="92" width="324" height="192" rx="8" fill="#f8fafc"/>
+  <rect x="158" y="92" width="324" height="30" rx="8" fill="#1e293b"/>
+  <circle cx="177" cy="107" r="5" fill="#f87171"/>
+  <circle cx="195" cy="107" r="5" fill="#fbbf24"/>
+  <circle cx="213" cy="107" r="5" fill="#4ade80"/>
+  <path d="m229 158-24 18 24 18m46-36 24 18-24 18m72-39-22 42" fill="none" stroke="#16a34a" stroke-linecap="round" stroke-linejoin="round" stroke-width="9"/>
+  <rect x="201" y="220" width="126" height="9" rx="4.5" fill="#cbd5e1"/>
+  <rect x="201" y="240" width="210" height="9" rx="4.5" fill="#cbd5e1"/>
+</svg>
