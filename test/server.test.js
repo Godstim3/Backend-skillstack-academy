@@ -150,6 +150,25 @@ test('PUT /lessons/:id rejects invalid fields before writing', async t => {
   assert.equal(database.calls.length, 0);
 });
 
+test('GET /images serves an existing lesson image', async t => {
+  const baseUrl = await createTestServer(t, createDatabase());
+  const response = await fetch(`${baseUrl}/images/web-development.svg`);
+
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get('content-type'), /image\/svg\+xml/);
+});
+
+test('GET /images returns JSON 404 for missing and traversing paths', async t => {
+  const baseUrl = await createTestServer(t, createDatabase());
+  const missingResponse = await fetch(`${baseUrl}/images/missing.svg`);
+  const traversalResponse = await fetch(`${baseUrl}/images/%2e%2e%2fserver.js`);
+
+  assert.equal(missingResponse.status, 404);
+  assert.deepEqual(await missingResponse.json(), { error: 'Image file does not exist!' });
+  assert.equal(traversalResponse.status, 404);
+  assert.deepEqual(await traversalResponse.json(), { error: 'Image file does not exist!' });
+});
+
 test('malformed JSON receives a client error response', async t => {
   const baseUrl = await createTestServer(t, createDatabase());
   const response = await fetch(`${baseUrl}/orders`, {

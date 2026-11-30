@@ -124,9 +124,18 @@ function createApp(db) {
   app.use(cors());
 
   app.use('/images', (req, res, next) => {
-    const filePath = path.join(__dirname, 'public/images', req.path);
-    fs.access(filePath, fs.constants.F_OK, (err) => {
-      if (err) {
+    const filename = req.path.slice(1);
+    if (
+      !filename ||
+      filename !== path.basename(filename) ||
+      filename.includes('\\')
+    ) {
+      return res.status(404).json({ error: 'Image file does not exist!' });
+    }
+
+    const filePath = path.join(__dirname, 'public/images', filename);
+    fs.stat(filePath, (err, file) => {
+      if (err || !file.isFile()) {
         return res.status(404).json({ error: 'Image file does not exist!' });
       }
       next();
