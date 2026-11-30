@@ -64,6 +64,28 @@ test('GET /search returns an empty list when no query is provided', async t => {
   assert.equal(database.calls.length, 0);
 });
 
+test('GET /search builds a literal case-insensitive search', async t => {
+  const database = createDatabase();
+  const baseUrl = await createTestServer(t, database);
+  const response = await fetch(`${baseUrl}/search?q=Web.*`);
+
+  assert.equal(response.status, 200);
+  const query = database.calls[0].query.$or[0].subject;
+  assert.equal(query.source, 'Web\\.\\*');
+  assert.equal(query.flags, 'i');
+});
+
+test('GET /search rejects overlong queries without querying MongoDB', async t => {
+  const database = createDatabase();
+  const baseUrl = await createTestServer(t, database);
+  const query = 'a'.repeat(101);
+  const response = await fetch(`${baseUrl}/search?q=${query}`);
+
+  assert.equal(response.status, 400);
+  assert.match((await response.json()).error, /100 characters/);
+  assert.equal(database.calls.length, 0);
+});
+
 test('POST /orders validates and persists a normalized order', async t => {
   const database = createDatabase();
   const baseUrl = await createTestServer(t, database);

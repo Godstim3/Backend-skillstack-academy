@@ -163,6 +163,9 @@ function createApp(db) {
       if (!rawQuery) {
         return res.status(200).json([]);
       }
+      if (rawQuery.length > 100) {
+        return res.status(400).json({ error: 'Search query must be 100 characters or fewer' });
+      }
 
       const escapedQuery = rawQuery.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       const regex = new RegExp(escapedQuery, 'i');
