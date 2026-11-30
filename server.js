@@ -161,14 +161,34 @@ app.put('/lessons/:id', async (req, res) => {
 app.get('/enrolment/:lessonid', async (req, res) => {
   try {
     const lessonId = req.params.lessonid;
-    const orders = await db.collection('orders').find({ "items.id": parseInt(lessonId) || lessonId }).toArray();
-    
+    const lessonIdValues = [lessonId];
+    if (ObjectId.isValid(lessonId)) {
+      lessonIdValues.push(new ObjectId(lessonId));
+    }
+
+    const legacyIdValues = [lessonId];
+    const numericLessonId = Number(lessonId);
+    if (Number.isSafeInteger(numericLessonId)) {
+      legacyIdValues.push(numericLessonId);
+    }
+
+    const orders = await db.collection('orders').find({
+      $or: [
+        { 'items.lessonId': { $in: lessonIdValues } },
+        { 'items.id': { $in: legacyIdValues } }
+      ]
+    }).toArray();
+
     let totalEnrolled = 0;
     orders.forEach(order => {
       if (Array.isArray(order.items)) {
         order.items.forEach(item => {
-          if (String(item.id) === String(lessonId)) {
-            totalEnrolled += Number(item.quantity || item.spaces || 1);
+          const itemLessonId = item.lessonId ?? item.id;
+          if (String(itemLessonId) === lessonId) {
+            const spaces = Number(item.spaces ?? item.quantity ?? 1);
+            if (Number.isFinite(spaces) && spaces > 0) {
+              totalEnrolled += spaces;
+            }
           }
         });
       }
